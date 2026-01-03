@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using PortalWeb.Infra.DTOs;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -112,13 +113,15 @@ namespace PortalWeb.Infra.Areas.Identity.Pages.Account
                 var datosLogin = new { email = Input.Email, password = Input.Password };
 
                 var response = await client.PostAsJsonAsync(url, datosLogin);
-                
+
                 if (response.IsSuccessStatusCode)
                 {
+                    var resultado = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+
                     var claims = new List<Claim>
                         {
-                            new Claim(ClaimTypes.Name, Input.Email),
-                            new Claim(ClaimTypes.Email, Input.Email)
+                            new Claim(ClaimTypes.Name, resultado.Email),
+                            new Claim("TokenJWT", resultado.Token)
                         };
 
                     var claimsIdentity = new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme);
@@ -128,7 +131,6 @@ namespace PortalWeb.Infra.Areas.Identity.Pages.Account
                         new ClaimsPrincipal(claimsIdentity));
 
                     if (string.IsNullOrEmpty(returnUrl)) returnUrl = Url.Content("~/");
-
                     return LocalRedirect(returnUrl);
                 }
 
