@@ -5,81 +5,121 @@
     ViewData["Title"] = "Log in";
 }
 
-<h1>@ViewData["Title"]</h1>
-<div class="row">
-    <div class="col-md-4">
-        <section>
-            <form id="account" method="post">
-                <h2>Use a local account to log in.</h2>
-                <hr />
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <div class="form-floating">
-                    <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" />
-                    <label asp-for="Input.Email" class="form-label"></label>
-                    <span asp-validation-for="Input.Email" class="text-danger"></span>
-                </div>
-                <div class="form-floating">
-                    <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" />
-                    <label asp-for="Input.Password" class="form-label"></label>
-                    <span asp-validation-for="Input.Password" class="text-danger"></span>
-                </div>
-                <div>
-                    <div class="checkbox">
-                        <label asp-for="Input.RememberMe" class="form-label">
-                            <input class="form-check-input" asp-for="Input.RememberMe" />
-                            @Html.DisplayNameFor(m => m.Input.RememberMe)
-                        </label>
+<div class="container mt-5">
+    <div class="row justify-content-center">
+
+        @if (string.IsNullOrEmpty(Model.TokenGenerado))
+        {
+            @* --- VISTA DEL FORMULARIO DE LOGIN --- *@
+            <div class="col-md-5 animate__animated animate__fadeIn">
+                <div class="card shadow border-0 p-4" style="border-radius: 20px;">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-dark">@ViewData["Title"]</h2>
+                        <p class="text-muted small">Ingresa tus credenciales para obtener tu acceso.</p>
+                        <hr class="w-25 mx-auto border-primary border-2" />
                     </div>
-                </div>
-                <div>
-                    <button id="login-submit" type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
-                </div>
-                <div>
-                    <p>
-                        <a id="forgot-password" asp-page="./ForgotPassword">Forgot your password?</a>
-                    </p>
-                    <p>
-                        <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Register as a new user</a>
-                    </p>
-                    <p>
-                        <a id="resend-confirmation" asp-page="./ResendEmailConfirmation">Resend email confirmation</a>
-                    </p>
-                </div>
-            </form>
-        </section>
-    </div>
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Use another service to log in.</h3>
-            <hr />
-            @{
-                if ((Model.ExternalLogins?.Count ?? 0) == 0)
-                {
-                    <div>
-                        <p>
-                            There are no external authentication services configured. See this <a href="https://go.microsoft.com/fwlink/?LinkID=532715">article
-                            about setting up this ASP.NET application to support logging in via external services</a>.
-                        </p>
-                    </div>
-                }
-                else
-                {
-                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
-                        <div>
-                            <p>
-                                @foreach (var provider in Model.ExternalLogins!)
-                                {
-                                    <button type="submit" class="btn btn-primary" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
-                                }
+
+                    <form id="account" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+                            <label asp-for="Input.Email" class="form-label">Correo Electrónico</label>
+                            <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
+                            <label asp-for="Input.Password" class="form-label">Contraseña</label>
+                            <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                        </div>
+
+                        <div class="checkbox mb-3">
+                            <label asp-for="Input.RememberMe" class="form-label small">
+                                <input class="form-check-input" asp-for="Input.RememberMe" />
+                                Recordar mi sesión
+                            </label>
+                        </div>
+
+                        <button id="login-submit" type="submit" class="w-100 btn btn-lg btn-primary fw-bold shadow-sm" style="border-radius: 10px;">
+                            Iniciar Sesión
+                        </button>
+
+                        <div class="mt-4 text-center">
+                            <p class="mb-1">
+                                <a id="forgot-password" asp-page="./ForgotPassword" class="text-decoration-none small">¿Olvidaste tu contraseña?</a>
+                            </p>
+                            <p class="mb-0">
+                                <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl" class="text-decoration-none small fw-bold">Crear una cuenta nueva</a>
                             </p>
                         </div>
                     </form>
-                }
-            }
-        </section>
+                </div>
+            </div>
+        }
+        else
+        {
+            @* --- VISTA DEL TOKEN GENERADO (TARJETA AZUL) --- *@
+            <div class="col-md-8 animate__animated animate__zoomIn">
+                <div class="card border-0 shadow-lg mt-2" style="border-radius: 15px;">
+                    <div class="card-header bg-primary text-white p-4" style="border-radius: 15px 15px 0 0;">
+                        <h4 class="mb-0 fw-bold text-center"><i class="bi bi-shield-lock-fill me-2"></i>¡Acceso Concedido!</h4>
+                    </div>
+                    <div class="card-body p-5">
+                        <p class="text-muted small fw-bold text-uppercase mb-3">Tu Token de Acceso Temporal:</p>
+
+                        <div class="input-group">
+                            <textarea id="tokenBox" class="form-control bg-light border-0 p-3 shadow-sm"
+                                  style="font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; resize: none; color: #2c3e50;"
+                                  rows="4" readonly>@Model.TokenGenerado</textarea>
+                        </div>
+
+                        <div id="copyAlert" class="alert alert-success mt-3 py-2 d-none animate__animated animate__fadeIn" role="alert">
+                            <i class="bi bi-check-circle-fill me-2"></i> ¡Copiado al portapapeles exitosamente!
+                        </div>
+
+                        <div class="row mt-4 g-3">
+                            <div class="col-md-6">
+                                <button class="btn btn-dark w-100 fw-bold py-3 shadow-sm" onclick="copyToken()">
+                                    <i class="bi bi-clipboard-check me-2"></i>Copiar Token
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <a href="/Personajes" class="btn btn-primary w-100 fw-bold py-3 shadow">
+                                    Explorar Personajes <i class="bi bi-arrow-right ms-2"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        function copyToken() {
+            var copyText = document.getElementById("tokenBox");
+            if (copyText) {
+                copyText.select();
+                copyText.setSelectionRange(0, 99999); // Soporte para móviles
+
+                navigator.clipboard.writeText(copyText.value).then(() => {
+                    // Mostrar aviso de éxito
+                    var alertBox = document.getElementById("copyAlert");
+                    alertBox.classList.remove("d-none");
+
+                    // Desaparecer después de 3 segundos
+                    setTimeout(function() {
+                        alertBox.classList.add("d-none");
+                    }, 3000);
+                }).catch(err => {
+                    console.error('Error al copiar el token: ', err);
+                });
+            }
+        }
+    </script>
 }

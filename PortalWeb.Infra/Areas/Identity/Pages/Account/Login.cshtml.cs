@@ -103,42 +103,28 @@ namespace PortalWeb.Infra.Areas.Identity.Pages.Account
             ReturnUrl = returnUrl;
         }
 
-        public async Task<IActionResult> OnPostAsync(string returnUrl = null)
+        public string TokenGenerado { get; set; }
+
+        public async Task<IActionResult> OnPostAsync()
         {
             if (ModelState.IsValid)
             {
                 using var client = new HttpClient();
                 var url = "https://localhost:7148/api/Auth/login";
-
                 var datosLogin = new { email = Input.Email, password = Input.Password };
 
                 var response = await client.PostAsJsonAsync(url, datosLogin);
 
                 if (response.IsSuccessStatusCode)
                 {
-                    var resultado = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
-
-                    var claims = new List<Claim>
-                        {
-                            new Claim(ClaimTypes.Name, resultado.Email),
-                            new Claim("TokenJWT", resultado.Token)
-                        };
-
-                    var claimsIdentity = new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme);
-
-                    await HttpContext.SignInAsync(
-                        IdentityConstants.ApplicationScheme,
-                        new ClaimsPrincipal(claimsIdentity));
-
-                    if (string.IsNullOrEmpty(returnUrl)) returnUrl = Url.Content("~/");
-                    return LocalRedirect(returnUrl);
+                    var data = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+                    TokenGenerado = data.Token;
+                    return Page();
                 }
 
-                ModelState.AddModelError(string.Empty, "Credenciales inválidas según la API.");
+                ModelState.AddModelError(string.Empty, "El correo electrónico o la contraseña son incorrectos.");
             }
-        
 
-            // If we got this far, something failed, redisplay form
             return Page();
         }
     }
